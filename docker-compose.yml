@@ -1,0 +1,35 @@
+services:
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: iot-mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto_data:/mosquitto/data
+
+  edge-gateway:
+    build: .
+    container_name: iot-edge-gateway
+    command: python -m edge_gateway.edge_gateway
+    environment:
+      MQTT_BROKER: mosquitto
+    depends_on:
+      - mosquitto
+    volumes:
+      - sensor_database:/app/database
+
+  api:
+    build: .
+    container_name: iot-api
+    ports:
+      - "5000:5000"
+    depends_on:
+      - edge-gateway
+    volumes:
+      - sensor_database:/app/database
+
+volumes:
+  sensor_database:
+  mosquitto_data:
